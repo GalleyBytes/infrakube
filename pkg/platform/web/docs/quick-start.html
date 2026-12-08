@@ -1,0 +1,13 @@
+{{define "article"}}
+<p>Start here to use an existing installation. You need your organization's Infrakube address and an account with stack access.</p>
+<h2 id="sign-in">Sign in</h2>
+<p>Open Infrakube and select <strong>Sign in</strong>. Use your organization account. Your assigned teams and environments determine which stacks you see.</p>
+<h2 id="find-a-stack">Find a stack</h2>
+<p>Open <a href="/">Stacks</a>. Search by name or filter by team and environment, then select a stack. <strong>Stack</strong> shows its module, inputs and destination. <strong>Manifest</strong> shows its desired configuration and source references.</p>
+<h2 id="review-a-plan">Review a plan</h2>
+<p>In <strong>Plan</strong>, select a resource to inspect its changed values and check the policy findings. Use <strong>Logs</strong> for execution details.</p>
+<p>When the plan is ready, select <strong>Request review</strong> if offered. An authorized reviewer selects <strong>Approve exact plan</strong>, checks the confirmation and confirms. Infrakube applies the reviewed plan after rechecking permissions and policy.</p>
+<h2 id="verify-the-result">Verify the result</h2>
+<p>Follow the run until <strong>Succeeded</strong>: the approved configuration has been applied and verified. Use the dated plan selector to inspect earlier runs, or select <strong>Detect drift</strong> to compare the desired configuration with infrastructure.</p>
+<p class="docs-note">Next: follow <a href="/docs/tutorials/first-change">your first infrastructure change</a> in a sandbox.</p>
+{{end}}

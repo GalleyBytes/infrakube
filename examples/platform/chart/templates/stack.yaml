@@ -1,0 +1,98 @@
+apiVersion: platform.infrakube.io/v1alpha1
+kind: Stack
+metadata:
+  name: {{ .Values.stackName | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  team: {{ .Values.team | quote }}
+  environment: {{ .Values.environment | quote }}
+  account: local-simulation
+  region: docker-desktop
+  engine: {{ .Values.engine | quote }}
+  module: redis
+  release: v1.0.0
+  driftIntervalSeconds: 900
+  inputs:
+    node_size: {{ .Values.nodeSize | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-consumer
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: catalog-consumer}
+  template:
+    metadata:
+      labels: {app: catalog-consumer}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: consumer
+          image: redis:7-alpine
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              while true; do
+                redis-cli -h {{ .Values.stackName | quote }} ping | grep -q PONG
+                echo "Authenticated cache connection verified"
+                sleep 30
+              done
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef: {name: cache-auth, key: password}
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
+            limits: {cpu: 50m, memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.stackName }}-smoke
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 30
+  template:
+    metadata:
+      labels: {app: catalog-consumer}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: smoke
+          image: redis:7-alpine
+          command: ["/bin/sh", "-ec"]
+          args: ['redis-cli -h {{ .Values.stackName }} ping | grep -q PONG && echo "PostSync authenticated cache smoke test passed"']
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef: {name: cache-auth, key: password}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
+            limits: {cpu: 50m, memory: 32Mi}

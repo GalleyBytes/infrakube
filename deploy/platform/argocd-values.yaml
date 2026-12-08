@@ -1,0 +1,86 @@
+fullnameOverride: argocd
+createClusterRoles: false
+global:
+  nodeSelector:
+    kubernetes.io/hostname: k3d-mycluster-server-0
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  enabled: false
+  replicas: 0
+controller:
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+repoServer:
+  replicas: 1
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+server:
+  replicas: 1
+  resources:
+    requests: {cpu: 25m, memory: 48Mi}
+    limits: {cpu: 250m, memory: 128Mi}
+  extraContainers:
+    - name: local-identity-backchannel
+      image: registry:5000/infrakube-lab/platform:development
+      imagePullPolicy: IfNotPresent
+      args: [lab-identity-proxy]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: {drop: [ALL]}
+        seccompProfile: {type: RuntimeDefault}
+      resources:
+        requests: {cpu: 5m, memory: 16Mi}
+        limits: {cpu: 50m, memory: 64Mi}
+redis:
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {cpu: 100m, memory: 64Mi}
+configs:
+  params:
+    server.insecure: false
+  cm:
+    admin.enabled: "false"
+    url: https://127.0.0.1:18443
+    resource.inclusions: |
+      - apiGroups: ["platform.infrakube.io"]
+        kinds: ["Stack"]
+        clusters: ["*"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "ReplicaSet"]
+        clusters: ["*"]
+      - apiGroups: ["batch"]
+        kinds: ["Job"]
+        clusters: ["*"]
+      - apiGroups: [""]
+        kinds: ["Pod", "Service", "ConfigMap", "Endpoints", "Event"]
+        clusters: ["*"]
+      - apiGroups: ["discovery.k8s.io"]
+        kinds: ["EndpointSlice"]
+        clusters: ["*"]
+    oidc.config: |
+      name: Local enterprise identity simulation
+      issuer: http://127.0.0.1:15556/realms/infrakube
+      clientID: infrakube-argocd
+      enablePKCEAuthentication: true
+      requestedScopes: ["openid", "profile", "email", "groups"]
+  rbac:
+    policy.default: ""
+    scopes: "[groups]"
+    policy.csv: |
+      g, platform-admins, role:admin
+      g, catalog-viewers, role:readonly
+      g, catalog-operators, role:readonly
+      g, catalog-approvers, role:readonly

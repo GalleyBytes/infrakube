@@ -1,0 +1,17 @@
+{{define "article"}}
+<h2 id="run-the-isolated-suite">Run the isolated suite</h2>
+<p>From your checkout, with Go/race support, Python, Node, native PostgreSQL tools and Playwright Chromium available:</p>
+<pre><code>python3 -m unittest discover -s hack -p test_platform_readiness.py
+python3 hack/platform-readiness.py --download-engines --verbose</code></pre>
+<p>The runner starts its own private PostgreSQL cluster and disposable fixtures; it does not use an existing installation's database. Missing engine downloads are opt-in, pinned and checksum-verified. Use <code>--postgres-bin /path/to/postgresql/bin</code> or explicit <code>--terraform</code>/<code>--tofu</code> paths when required. Detailed prerequisites are in <code>docs/platform-testing.md</code> in your checkout.</p>
+<h2 id="what-it-exercises">What it exercises</h2>
+<p>Real HTTP requests and signed test identities exercise access, saved-plan approvals, global/module safeguards, stale decisions, concurrent review, revocation, tampered evidence, rate limits and recovery. Actual Terraform and OpenTofu execute local create/update/no-op/drift/delete/replacement scenarios using built-in resources with no paid cloud infrastructure.</p>
+<p>Other Go tests cover database transactions, namespace-scoped worker access, encryption, configuration, policy, Job specifications and CLI/TUI behavior. Race detection and static checks run too. Separate fixture-backed Chromium tests exercise dashboard navigation, history, confirmations, administration and mobile layout. Runner tests cover private logging, redaction, parsing, tool integrity and cleanup.</p>
+<h2 id="read-the-evidence">Read the evidence</h2>
+<pre><code>tail -f .local/platform-readiness/readiness.log</code></pre>
+<p>Live progress is flushed while tests execute. The complete log, <code>report.json</code> and <code>junit.xml</code> remain in that directory; use <code>--output-dir</code> to retain separate runs. Logs deliberately omit raw plans/state/credentials. Missing or skipped required engine coverage, logging failure and cleanup failure fail the gate.</p>
+<p>The repository's GitHub Actions readiness workflow runs the same harness for scoped pull requests or manual dispatch. Download evidence from the workflow run's artifacts; a local test result is separate from a CI result.</p>
+<h2 id="staging-acceptance">Staging acceptance</h2>
+<p>Real Kubernetes Job admission, network enforcement, cloud provider/IAM behavior, the organization's actual identity provider, interrupted remote writers, HA/failover and production load belong in separate staging acceptance. The isolated suite does not certify them through mocks.</p>
+<p>Document the scope of each staging test, whether it mutates resources, the permissions it needs and the cleanup procedure. Run mutating acceptance only against explicitly approved disposable destinations, never an arbitrary cluster.</p>
+{{end}}

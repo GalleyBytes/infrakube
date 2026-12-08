@@ -1,0 +1,26 @@
+{{define "article"}}
+<p>A Stack manifest declares the module, inputs and destination for an infrastructure deployment.</p>
+<h2 id="define-a-stack">Define a stack</h2>
+<p>Start with your team's registered module and destination. The shape of a manifest is:</p>
+<pre><code>apiVersion: platform.infrakube.io/v1alpha1
+kind: Stack
+metadata:
+  name: application-cache
+  namespace: application-staging
+spec:
+  team: application
+  environment: staging
+  account: approved-account
+  region: approved-region
+  engine: tofu
+  module: example-module
+  release: v1.0.0
+  inputs:
+    size: small</code></pre>
+<p>Replace the example values with a registered module, its release and documented inputs, and a destination approved for your team. The module defines valid input names and values.</p>
+<h2 id="connect-the-source">Connect the source</h2>
+<p>Store the manifest in its owning repository or delivery system. Administrators publish repository and manifest references in <code>stackSources</code>; the dashboard's <strong>Manifest</strong> tab shows those references alongside desired YAML.</p>
+<h2 id="deliver-with-gitops">Deliver with GitOps</h2>
+<p>CI, Argo CD or another Kubernetes delivery controller applies the desired manifest. Infrakube observes its generation, produces a plan, checks policy and waits for approval. Edit the owning source so the next reconciliation preserves your change.</p>
+<p>For Helm-backed delivery, update the values or Application parameters that generate the Stack. Install <code>deploy/platform/argocd-health.yaml</code> in the managing Argo instance so readiness follows the observed generation. Each destination has its own saved plan and approval.</p>
+{{end}}

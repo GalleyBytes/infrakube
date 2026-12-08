@@ -1,0 +1,76 @@
+name: Platform readiness
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "pkg/platform/**"
+      - "cmd/platform/**"
+      - "cmd/infractl/**"
+      - "hack/platform-readiness.py"
+      - "hack/test_platform_readiness.py"
+      - "docs/platform-testing.md"
+      - ".github/workflows/platform-readiness.yaml"
+      - "test/e2e/platform/**"
+      - "test/e2e/platform-navigation.mjs"
+      - "test/e2e/platform-tui.py"
+      - "**/package.json"
+      - "**/package-lock.json"
+      - "go.mod"
+      - "go.sum"
+
+permissions:
+  contents: read
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: test/e2e/platform/package-lock.json
+      - name: Locate native PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_bin=""
+          if command -v pg_config >/dev/null 2>&1; then
+            pg_bin="$(pg_config --bindir)"
+          fi
+          if [[ -z "$pg_bin" || ! -x "$pg_bin/initdb" || ! -x "$pg_bin/pg_ctl" || ! -x "$pg_bin/psql" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends postgresql
+            pg_bin="$(pg_config --bindir)"
+          fi
+          echo "POSTGRES_BIN=$pg_bin" >> "$GITHUB_ENV"
+      - name: Runner unit tests
+        run: python3 -m unittest discover -v -s hack -p test_platform_readiness.py
+      - name: Terminal workspace acceptance
+        run: |
+          go build -o "$RUNNER_TEMP/infractl" ./cmd/infractl
+          python3 test/e2e/platform-tui.py --binary "$RUNNER_TEMP/infractl"
+      - name: Browser dependencies
+        run: |
+          npm ci --prefix test/e2e/platform
+          cd test/e2e/platform
+          npx --no-install playwright install --with-deps chromium
+      - name: Release readiness
+        run: python3 hack/platform-readiness.py --postgres-bin "$POSTGRES_BIN" --download-engines --output-dir .local/platform-readiness
+      - name: Upload test progress and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-readiness
+          if-no-files-found: warn
+          path: |
+            .local/platform-readiness/readiness.log
+            .local/platform-readiness/report.json
+            .local/platform-readiness/junit.xml

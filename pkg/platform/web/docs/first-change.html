@@ -1,0 +1,23 @@
+{{define "article"}}
+<p>Make one reversible change in a sandbox, review the plan and verify the result. This tutorial uses the dashboard throughout.</p>
+<h2 id="before-you-begin">Before you begin</h2>
+<p>Choose an approved sandbox stack and a documented input you can change and restore. Record the starting value. Keep the module, release and destination unchanged for this exercise.</p>
+<p>You will need an operator and a separate authorized reviewer. Your administrator supplies the installation address, stack access and source-editing procedure.</p>
+<details><summary>Who does what?</summary><div class="docs-table"><table><thead><tr><th>Role</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Operator</td><td>Changes the owning source and requests review</td></tr>
+<tr><td>Reviewer</td><td>Inspects and approves the saved plan</td></tr>
+<tr><td>Administrator</td><td>Configures the module, destination and access rules</td></tr>
+</tbody></table></div><p>Use individual identities and a sandbox approved for any provider charges.</p></details>
+<h2 id="make-a-change">Make a change</h2>
+<ol><li>Open <a href="/">Stacks</a> and select your sandbox.</li><li>Check its inputs in <strong>Stack</strong> and its ownership and source references in <strong>Manifest</strong>.</li><li>Update the chosen input through that source's normal review process. For GitOps, let the delivery controller reconcile the change.</li><li>Return to <strong>Plan</strong> and wait for the new run.</li></ol>
+<p><strong>Result:</strong> a new plan proposes the change and reports the policy decision.</p>
+<h2 id="review-and-apply">Review and apply</h2>
+<ol><li>Inspect the resource actions and changed values. Check the policy findings and <strong>Logs</strong>.</li><li>Select <strong>Request review</strong> if offered.</li><li>The reviewer opens the same stack and run using their own account, selects <strong>Approve exact plan</strong> and confirms the reviewed change.</li></ol>
+<p>Stop and investigate any unexpected deletion, replacement or unrelated change. A failed policy check is resolved through the source or the administrator's policy workflow.</p>
+<h2 id="verify-the-change">Verify the change</h2>
+<p>Follow the run through apply and verification until it reaches <strong>Succeeded</strong>. Confirm the intended result with the resource owner's normal checks.</p>
+<p>Select <strong>Detect drift</strong> from the latest view. With unchanged source and infrastructure, the comparison should report no changes. Open the dated plan selector to inspect the earlier plan and logs; <strong>View latest</strong> returns to the current run.</p>
+<h2 id="restore-the-configuration">Restore the configuration</h2>
+<p>Restore the input's recorded value through the same owning source. Review, approve and verify the resulting new plan. Keep the run history and audit record.</p>
+<p class="docs-note">Next: explore <a href="/docs/guides/manifests">manifests and GitOps</a> or <a href="/docs/guides/plans">plans, drift and history</a>.</p>
+{{end}}

@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fixture
+  namespace: infrakube-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: infrakube-fixture}
+  template:
+    metadata:
+      labels: {app: infrakube-fixture}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: k3d-mycluster-server-0}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: fixture
+          image: registry:5000/infrakube-lab/platform:development
+          imagePullPolicy: IfNotPresent
+          args: [fixture, --directory=/charts, --listen=:8080]
+          ports: [{containerPort: 8080}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {cpu: 50m, memory: 64Mi}
+          volumeMounts:
+            - {name: charts, mountPath: /charts, readOnly: true}
+          readinessProbe:
+            httpGet: {path: /metrics, port: 8080}
+      volumes:
+        - name: charts
+          configMap: {name: infrakube-demo-chart}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fixture
+  namespace: infrakube-lab
+spec:
+  selector: {app: infrakube-fixture}
+  ports: [{port: 8080, targetPort: 8080}]

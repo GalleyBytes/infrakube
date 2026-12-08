@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Infrakube infrastructure fleet, reviewed plans, and governed execution.">
+  <title>Infrakube | Infrastructure workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Infrakube home"><span class="brand-mark">ik</span> infrakube<span class="brand-dot">.</span></a>
+      <nav aria-label="Main navigation">
+        <a class="nav-item active" id="nav-fleet" href="/" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg> Stacks</a>
+        <a class="nav-item" id="nav-modules" href="/modules"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5v8l-9 5-9-5V8l9-5Zm0 10 9-5M12 13 3 8m9 5v8"/></svg> Modules</a>
+        <a class="nav-item hidden" id="nav-admin" href="/admin"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6M9 15v6"/></svg> Administration</a>
+        <a class="nav-item hidden" id="nav-audit" href="/audit"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 3h6v4H9V3Zm-1 9h8m-8 4h6"/></svg> Audit log</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="nav-item" id="nav-docs" href="/docs" target="_blank" rel="noopener"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C8 2 3 4 3 4v15s5-2 9 1c4-3 9-1 9-1V4s-5-2-9 1Zm0 0v15"/></svg> Documentation</a>
+        <span class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Connecting to platform</span></span>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <strong id="page-name">Infrastructure fleet</strong>
+        <div class="identity"><span id="identity">Checking session...</span><button id="logout" type="button" class="button small quiet hidden">Sign out</button><a id="login" class="button small secondary" href="/auth/login">Sign in</a></div>
+      </header>
+      <main id="main">
+        <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+        <section id="fleet-view">
+          <div class="page-heading">
+            <h1>Infrastructure fleet</h1>
+            <button type="button" class="button secondary" id="refresh">Refresh fleet</button>
+          </div>
+          <div class="summary-grid" aria-label="Fleet summary">
+            <div class="summary-card"><span>Matching stacks</span><strong id="count-total">--</strong></div>
+            <div class="summary-card"><span>Ready <small>this page</small></span><strong id="count-ready">--</strong></div>
+            <div class="summary-card attention-card"><span>Attention <small>this page</small></span><strong id="count-attention">--</strong></div>
+            <div class="summary-card"><span>Environments <small>this page</small></span><strong id="count-envs">--</strong></div>
+          </div>
+          <section class="panel fleet-panel" aria-labelledby="fleet-heading">
+            <div class="panel-heading"><h2 id="fleet-heading">Stack inventory <span id="inventory-count" class="count"></span></h2><span class="muted small-text" id="fleet-updated">Not loaded</span></div>
+            <div class="filters">
+              <label class="search">Search stacks<input id="search" type="search" placeholder="Name, resource, account, region..." autocomplete="off"></label>
+              <label>Team<input id="team" list="team-options" placeholder="All teams" autocomplete="off" title="Exact team name; suggestions may be limited to this page"><datalist id="team-options"></datalist></label>
+              <label>Environment<input id="environment" list="environment-options" placeholder="All environments" autocomplete="off" title="Exact environment name; suggestions may be limited to this page"><datalist id="environment-options"></datalist></label>
+              <label>Rows<select id="page-size"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
+              <button id="clear-filters" type="button" class="button quiet">Clear</button>
+            </div>
+            <div class="table-wrap">
+              <table class="fleet-table"><thead><tr><th scope="col">Stack / module</th><th scope="col">Team</th><th scope="col">Environment</th><th scope="col">Region / engine</th><th scope="col">Status</th><th scope="col">Updated</th></tr></thead><tbody id="fleet-body"></tbody></table>
+            </div>
+            <div id="fleet-state" class="empty-state" role="status">Loading your infrastructure...</div>
+            <div id="fleet-pagination" class="pagination" aria-label="Fleet pages"></div>
+          </section>
+        </section>
+          <section id="detail" class="panel detail hidden" aria-labelledby="stack-name">
+            <div class="detail-links"><a id="return-fleet" class="button secondary small" href="/">&lt; Fleet</a></div>
+            <div class="detail-heading">
+              <div><h1 id="stack-name" tabindex="-1">Stack context</h1><div id="stack-meta" class="stack-meta"></div></div>
+            </div>
+            <div id="source-location" class="source-location" role="status">Loading manifest location...</div>
+            <div class="tabs" role="tablist" aria-label="Stack views">
+              <a role="tab" id="tab-context" href="?tab=context" aria-controls="pane-context" aria-selected="false" tabindex="-1" data-tab="context">Stack</a>
+              <a role="tab" id="tab-source" href="?tab=source" aria-controls="pane-source" aria-selected="false" tabindex="-1" data-tab="source">Manifest</a>
+              <a role="tab" id="tab-changes" href="?tab=changes" aria-controls="pane-changes" aria-selected="true" data-tab="changes">Plan</a>
+              <a role="tab" id="tab-execution" href="?tab=logs" aria-controls="pane-execution" aria-selected="false" tabindex="-1" data-tab="execution">Logs</a>
+              <a role="tab" id="tab-insights" href="?tab=insights" aria-controls="pane-insights" aria-selected="false" tabindex="-1" data-tab="insights">Insights</a>
+              <a role="tab" id="tab-evidence" class="hidden" href="?tab=audit" aria-controls="pane-evidence" aria-selected="false" tabindex="-1" data-tab="evidence">Admin audit</a>
+            </div>
+            <section id="run-workspace" class="run-workspace" aria-label="Run controls">
+              <div class="run-toolbar">
+                <div id="run-kind" class="run-kind" aria-label="Run type"><a id="kind-plan" class="button small secondary" href="?kind=plan">Plans</a><a id="kind-drift" class="button small secondary" href="?kind=drift">Drift checks</a></div>
+                <div class="run-picker">
+                  <button type="button" id="run-picker-toggle" class="button secondary small" aria-haspopup="dialog" aria-expanded="false" aria-controls="run-picker-panel" disabled>Select plan</button>
+                  <section id="run-picker-panel" class="run-picker-panel hidden" role="dialog" aria-labelledby="run-picker-heading">
+                    <div class="section-title"><h3 id="run-picker-heading">Plans</h3><button type="button" id="close-run-picker" class="button small secondary" aria-label="Close plan selector">Close</button></div>
+                    <form id="run-filter" class="run-filter"><label>On or before (your local time)<input type="datetime-local" id="run-before" step="1"></label><div class="action-row"><button type="submit" class="button small secondary">Find</button><button type="button" id="clear-run-before" class="button small secondary hidden">Clear date</button></div></form>
+                    <p id="run-picker-state" class="muted" role="status"></p><div id="run-list" class="run-list"></div><div id="run-pagination" class="pagination run-pagination hidden" aria-label="Run pages"></div>
+                  </section>
+                </div>
+                <span id="run-selection" class="run-chip" role="status"></span><a id="latest-run" class="button secondary small hidden" href="/">View latest</a>
+                <div id="run-actions" class="run-actions action-row"><button type="button" id="refresh-detail" class="button small secondary">Refresh run</button><button type="button" id="create-drift" class="button small secondary">Detect drift</button><button type="button" id="create-plan" class="button small primary">Create plan</button></div>
+              </div>
+              <div id="run-summary" class="run-summary hidden" role="status"></div>
+            </section>
+            <div id="pane-context" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-context"><div id="context-grid" class="context-grid"></div><h3>Inputs</h3><div id="stack-inputs"></div><h3>Stack metadata</h3><div id="stack-details" class="context-grid"></div></div>
+            <div id="pane-source" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-source"><div id="stack-source" role="status">Source has not been requested.</div></div>
+            <div id="pane-changes" class="tab-pane" role="tabpanel" aria-labelledby="tab-changes">
+              <div class="section-title plan-view-tools"><h3 id="plan-heading">Saved plan</h3><div class="action-row"><span id="changes-count" class="muted"></span><label class="view-switch"><input type="checkbox" role="switch" id="toggle-raw-plan" aria-controls="raw-plan" disabled><span class="switch-track" aria-hidden="true"></span><span>Raw plan</span></label></div></div>
+              <div id="plan-output" class="plan-output" role="status">Loading saved plan...</div>
+              <section id="raw-plan" class="raw-plan hidden" aria-label="Redacted saved plan"></section>
+              <section id="change-review" class="change-review hidden" aria-label="Resource changes">
+                <div class="change-tools"><label>Find resource or module<input id="change-search" type="search" placeholder="Search full resource address"></label><label class="checkbox"><input id="include-unchanged" type="checkbox">Include unchanged</label></div>
+                <div class="change-workspace">
+                  <nav class="resource-navigator" aria-label="Plan resources"><div id="change-list" class="resource-list"></div><div id="change-pagination" class="change-pagination"></div></nav>
+                  <section id="changes" class="resource-diff" aria-label="Selected resource changes"></section>
+                </div>
+              </section>
+              <h3>Policy findings</h3><div id="policy"></div>
+              <section id="decision-panel" class="decision-panel hidden" aria-labelledby="decision-heading">
+                <h3 id="decision-heading">Review this plan</h3>
+                <p id="review-status" class="muted" role="status"></p>
+                <label for="reason">Comment (optional)</label><textarea id="reason" rows="2" maxlength="1024" placeholder="Add context if useful"></textarea>
+                <div id="decision-actions" class="action-row"><button type="button" class="button secondary hidden" id="request-review" disabled>Request review</button><button type="button" class="button primary" id="approve" disabled>Approve exact plan</button><button type="button" class="button danger" id="deny" disabled>Deny plan</button><span id="decision-status" class="muted" role="status"></span></div>
+                <section id="decision-confirmation" class="decision-confirmation hidden" aria-labelledby="confirmation-heading">
+                  <h4 id="confirmation-heading"></h4>
+                  <p id="confirmation-context" class="muted"></p>
+                  <p id="confirmation-effect"></p>
+                  <div class="action-row"><button type="button" id="confirm-decision" class="button primary" aria-describedby="confirmation-context confirmation-effect" disabled>Confirm</button><button type="button" id="cancel-decision" class="button secondary">Cancel</button></div>
+                </section>
+              </section>
+            </div>
+            <div id="pane-execution" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-execution"><h3>Execution log</h3><pre id="logs" class="logs" tabindex="0">No run selected.</pre><h3>Run context</h3><div id="run-context" class="context-grid"></div></div>
+            <div id="pane-insights" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-insights">
+              <section><div class="section-title"><h3>Metrics</h3><button type="button" id="load-metrics" class="button secondary">Load metrics</button></div><div id="metrics-result" class="integration-result">Not loaded.</div></section>
+            </div>
+            <div id="pane-evidence" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-evidence"><h3>Stack audit trail</h3><div id="stack-audit"></div><div id="stack-audit-pagination" class="pagination"></div></div>
+          </section>
+        <section id="modules-view" class="hidden"><div class="page-heading"><h1>Module catalog</h1><button id="refresh-modules" type="button" class="button secondary">Refresh catalog</button></div><div id="module-list" class="module-grid" role="status">Loading modules...</div></section>
+        <section id="module-view" class="hidden">
+          <div class="detail-links"><a href="/modules">Back to modules</a><a id="module-admin-link" class="hidden" href="#module-administration">Administration</a></div>
+          <div id="module-detail" class="panel document-panel" role="status">Loading module...</div>
+          <section id="module-administration" class="panel admin-section hidden" aria-labelledby="module-admin-heading">
+            <div class="section-title"><h2 id="module-admin-heading">Module administration</h2><button id="reload-module-admin" class="button secondary small" type="button">Reload settings</button></div>
+            <p id="module-admin-status" class="muted" role="status" aria-live="polite"></p>
+            <form id="module-admin-form" class="hidden">
+              <fieldset id="module-admin-fields">
+                <h3>Plan safeguards</h3>
+                <p class="muted">Global safeguards always apply. Module rules can only add restrictions.</p>
+                <details><summary>Global safeguards</summary><div id="module-global-policy" class="context-grid"></div></details>
+                <label class="view-switch"><input id="module-custom-policy" type="checkbox" role="switch" aria-controls="module-policy-fields"><span class="switch-track" aria-hidden="true"></span><span>Additional module safeguards</span></label>
+                <fieldset id="module-policy-fields" class="hidden">
+                  <div class="admin-policy-grid">
+                    <label>Allowed engines<input id="module-policy-engines" autocomplete="off" required></label>
+                    <label>Maximum changes<input id="module-policy-max-changes" type="number" min="0" max="100000" step="1" required></label>
+                    <label class="checkbox"><input id="module-policy-deletes" type="checkbox">Allow deletes within global limits</label>
+                    <label class="checkbox"><input id="module-policy-replacements" type="checkbox">Allow replacements within global limits</label>
+                  </div>
+                  <div class="section-title"><h3>Additional required tags</h3><button id="add-module-tag" class="button secondary small" type="button">Add tag</button></div>
+                  <div id="module-required-tags" class="admin-rows"></div>
+                </fieldset>
+                <h3>Module permissions</h3>
+                <p class="muted">Owners manage module policy and permissions. Editors manage policy.</p>
+                <details class="form-help"><summary>Permission scope</summary><p>Enter exact identity-provider groups, separated by commas. Stack access and approval permissions are assigned separately in Administration.</p></details>
+                <div class="admin-policy-grid">
+                  <label>Owner groups<input id="module-owner-groups" autocomplete="off"></label>
+                  <label>Editor groups<input id="module-editor-groups" autocomplete="off"></label>
+                </div>
+                <p id="module-permissions-note" class="muted"></p>
+                <p class="muted">Saving invalidates this module's existing approvals, not other modules.</p>
+                <div class="action-row"><button id="save-module-admin" class="button primary" type="submit">Save module settings</button><span id="module-admin-revision" class="muted"></span></div>
+              </fieldset>
+            </form>
+          </section>
+        </section>
+        <section id="audit-view" class="hidden"><div class="page-heading"><h1>Admin audit</h1><button id="refresh-audit" type="button" class="button secondary">Refresh activity</button></div><form id="audit-filters" class="filters"><label>Action<input id="audit-action" placeholder="Exact action"></label><label>Actor<input id="audit-actor" placeholder="Exact actor"></label><label>Search<input id="audit-search" type="search" placeholder="Search evidence"></label><button class="button secondary" type="submit">Filter events</button></form><div id="audit-list" class="panel audit-panel" role="status">Loading audit evidence...</div><div id="audit-pagination" class="pagination"></div></section>
+        <section id="admin-view" class="hidden" aria-labelledby="admin-heading">
+          <div class="page-heading"><h1 id="admin-heading">Administration</h1><button id="reload-admin" type="button" class="button secondary">Reload settings</button></div>
+          <p id="admin-status" class="muted" role="status" aria-live="polite"></p>
+          <form id="admin-form" class="hidden">
+            <fieldset id="admin-fields">
+              <section class="panel admin-section" aria-labelledby="access-heading">
+                <div class="section-title"><h2 id="access-heading">Access</h2><button id="add-binding" type="button" class="button secondary small">Add group</button></div>
+                <p class="muted">Assign infrastructure roles to identity-provider groups.</p>
+                <details class="form-help"><summary>Scope rules</summary><p>Use exact group names and comma-separated lists. Teams and namespaces are required; * selects all. Leave environments or modules empty to cover all within the assigned scope.</p></details>
+                <div id="admin-bindings" class="admin-rows"></div>
+              </section>
+              <section class="panel admin-section" aria-labelledby="approvals-heading">
+                <div class="section-title"><h2 id="approvals-heading">Approvals</h2><button id="add-approval-rule" type="button" class="button secondary small">Add self-approval rule</button></div>
+                <p class="muted">Independent review is the default. Add scoped self-approval exceptions for authorized reviewers.</p>
+                <details class="form-help"><summary>How approval rules work</summary><p>Scoped administrators may self-approve. Rules apply to users who already have an approver or administrator role and still require explicit plan confirmation. Use exact groups, modules and environments; * is supported for teams and namespaces.</p></details>
+                <div id="admin-approval-rules" class="admin-rows"></div>
+              </section>
+              <section class="panel admin-section" aria-labelledby="safeguards-heading">
+                <h2 id="safeguards-heading">Plan safeguards</h2>
+                <p class="muted">Lists use commas. Engine and module allowlists are required. Zero permits no changes.</p>
+                <div class="admin-policy-grid">
+                  <label>Allowed engines<input id="policy-engines" list="admin-engine-options" autocomplete="off" required></label>
+                  <label>Allowed modules<input id="policy-modules" list="admin-module-options" autocomplete="off" required></label>
+                  <label>Maximum changes<input id="policy-max-changes" type="number" min="0" max="100000" step="1" required></label>
+                  <label class="checkbox"><input id="policy-deletes" type="checkbox">Allow deletes</label>
+                  <label class="checkbox"><input id="policy-replacements" type="checkbox">Allow replacements</label>
+                </div>
+                <div class="section-title"><h3>Required tags</h3><button id="add-required-tag" type="button" class="button secondary small">Add tag</button></div>
+                <div id="admin-required-tags" class="admin-rows"></div>
+              </section>
+              <p class="muted">Saving invalidates existing approvals. Affected runs need fresh plans.</p>
+              <div class="action-row"><button id="save-admin" type="submit" class="button primary">Save settings</button><span id="admin-revision" class="muted"></span></div>
+            </fieldset>
+          </form>
+          <datalist id="admin-module-options"></datalist><datalist id="admin-environment-options"></datalist><datalist id="admin-team-options"></datalist><datalist id="admin-namespace-options"></datalist><datalist id="admin-engine-options"></datalist>
+        </section>
+        <section id="not-found-view" class="hidden panel document-panel"><h1>Page not found</h1><p>This workspace route does not exist. <a href="/">Return to fleet</a></p></section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

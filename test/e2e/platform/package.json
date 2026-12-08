@@ -1,0 +1,11 @@
+{
+  "name": "infrakube-platform-browser-acceptance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node ../platform-browser.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

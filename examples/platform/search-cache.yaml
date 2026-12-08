@@ -1,0 +1,15 @@
+apiVersion: platform.infrakube.io/v1alpha1
+kind: Stack
+metadata:
+  name: search-cache
+  namespace: infrakube-search
+spec:
+  team: search
+  environment: staging
+  account: local-simulation
+  region: docker-desktop
+  engine: terraform
+  module: redis
+  release: v1.0.0
+  inputs:
+    node_size: cache.local.small

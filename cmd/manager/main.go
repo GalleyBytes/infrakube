@@ -12,6 +12,7 @@ import (
 	"github.com/galleybytes/infrakube/pkg/apis"
 	infrakubev1 "github.com/galleybytes/infrakube/pkg/apis/infrakube/v1"
 	"github.com/galleybytes/infrakube/pkg/controllers"
+	"github.com/galleybytes/infrakube/pkg/controlplane/managed"
 	localcache "github.com/patrickmn/go-cache"
 	"go.uber.org/zap/zapcore"
 	corev1 "k8s.io/api/core/v1"
@@ -52,6 +53,15 @@ func StartInfrakube() {
 	var tfDownloadBaseURL string
 	var taskImage string
 	var tofuDownloadBaseURL string
+	var managedMode bool
+	var controlPlaneAddress string
+	var controlPlaneAgentID string
+	var controlPlaneClusterName string
+	var controlPlaneNamespace string
+	var controlPlaneSharedSecret string
+	var controlPlaneServerName string
+	var controlPlaneCAFile string
+	var controlPlaneInsecure bool
 
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8080", "The address the metric endpoint binds to.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -69,6 +79,15 @@ func StartInfrakube() {
 	flag.BoolVar(&autoDownload, "auto-download", true, "Allow task pods to automatically download Terraform or OpenTofu binaries from the internet")
 	flag.StringVar(&tfDownloadBaseURL, "tf-download-base-url", "https://releases.hashicorp.com/terraform", "Base URL for Terraform release downloads")
 	flag.StringVar(&tofuDownloadBaseURL, "tofu-download-base-url", "https://github.com/opentofu/opentofu/releases/download", "Base URL for OpenTofu release downloads")
+	flag.BoolVar(&managedMode, "managed-mode", false, "Enable outbound managed-mode communication with Stella while preserving local reconciliation")
+	flag.StringVar(&controlPlaneAddress, "controlplane-address", "", "gRPC address of the Stella control plane, for example stella.example:9443")
+	flag.StringVar(&controlPlaneAgentID, "controlplane-agent-id", os.Getenv("HOSTNAME"), "Stable agent identifier used when registering with Stella")
+	flag.StringVar(&controlPlaneClusterName, "controlplane-cluster-name", "", "Cluster identity announced to Stella while running in managed mode")
+	flag.StringVar(&controlPlaneNamespace, "controlplane-namespace", os.Getenv("POD_NAMESPACE"), "Namespace announced to Stella while running in managed mode")
+	flag.StringVar(&controlPlaneSharedSecret, "controlplane-shared-secret", os.Getenv("INFRAKUBE_CONTROLPLANE_SHARED_SECRET"), "Shared bearer secret for the Stella gRPC control plane")
+	flag.StringVar(&controlPlaneServerName, "controlplane-server-name", "", "Expected TLS server name for the Stella gRPC endpoint")
+	flag.StringVar(&controlPlaneCAFile, "controlplane-ca-file", "", "Optional CA bundle used to verify the Stella gRPC endpoint")
+	flag.BoolVar(&controlPlaneInsecure, "controlplane-insecure", false, "Disable TLS verification for the Stella gRPC endpoint")
 	taskImageDefault := os.Getenv("INFRAKUBE_TASK_IMAGE")
 	if taskImageDefault == "" {
 		taskImageDefault = fmt.Sprintf("%s:%s", infrakubev1.TaskImageRepoDefault, infrakubev1.TaskImageTagDefault)
@@ -80,6 +99,23 @@ func StartInfrakube() {
 	}
 	opts.BindFlags(flag.CommandLine)
 	flag.Parse()
+
+	managedConfig := managed.Config{
+		Enabled:           managedMode,
+		Address:           controlPlaneAddress,
+		AgentID:           controlPlaneAgentID,
+		ClusterName:       controlPlaneClusterName,
+		Namespace:         controlPlaneNamespace,
+		SharedSecret:      controlPlaneSharedSecret,
+		ServerName:        controlPlaneServerName,
+		CAFile:            controlPlaneCAFile,
+		Insecure:          controlPlaneInsecure,
+		HeartbeatInterval: 30 * time.Second,
+	}
+	if err := managedConfig.Validate(); err != nil {
+		setupLog.Error(err, "invalid managed mode configuration")
+		os.Exit(1)
+	}
 
 	globalEnvFromConfigmapData := make(map[string]string)
 	globalEnvFromSecretData := make(map[string][]byte)
@@ -110,6 +146,7 @@ func StartInfrakube() {
 		setupLog.Error(err, "unable to start manager")
 		os.Exit(1)
 	}
+	managedClient := managed.NewClient(managedConfig, ctrl.Log.WithName("managed_controlplane"), mgr.GetClient())
 
 	if !disableReconciler {
 		if err = (&controllers.ReconcileTf{
@@ -133,6 +170,7 @@ func StartInfrakube() {
 			AutoDownload:               autoDownload,
 			TfDownloadBaseURL:          tfDownloadBaseURL,
 			TaskImage:                  taskImage,
+			ManagedControlPlane:        managedClient,
 		}).SetupWithManager(mgr); err != nil {
 			setupLog.Error(err, "unable to create controller", "controller", "Terraform")
 			os.Exit(1)
@@ -159,6 +197,7 @@ func StartInfrakube() {
 			AutoDownload:               autoDownload,
 			TofuDownloadBaseURL:        tofuDownloadBaseURL,
 			TaskImage:                  taskImage,
+			ManagedControlPlane:        managedClient,
 		}).SetupWithManager(mgr); err != nil {
 			setupLog.Error(err, "unable to create controller", "controller", "Tofu")
 			os.Exit(1)
@@ -179,6 +218,12 @@ func StartInfrakube() {
 	if err := mgr.Add(cacheServer); err != nil {
 		setupLog.Error(err, "unable to add cache server")
 		os.Exit(1)
+	}
+	if managedMode {
+		if err := mgr.Add(managedClient); err != nil {
+			setupLog.Error(err, "unable to add managed control plane client")
+			os.Exit(1)
+		}
 	}
 
 	if err := mgr.AddHealthzCheck("health", healthz.Ping); err != nil {

@@ -1,0 +1,24 @@
+{{define "article"}}
+<p>The terminal workspace provides interactive stack navigation, resource-level plans and execution logs using the same access rules as the dashboard.</p>
+<h2 id="open-the-workspace">Open the workspace</h2>
+<p>Complete the <a href="/docs/guides/clients#set-up-once">client setup</a>, then start:</p>
+<pre><code>infractl tui</code></pre>
+<p>If sign-in is needed, press Enter to begin and <code>o</code> to open the browser. Enter the displayed code there. Use a terminal at least 52 columns by 18 rows.</p>
+<h2 id="find-your-way">Find your way</h2>
+<div class="docs-table"><table><thead><tr><th>Action</th><th>Keys</th></tr></thead><tbody>
+<tr><td>Search stacks</td><td><code>/</code>, optionally <code>team:payments env:production</code></td></tr>
+<tr><td>Select and open</td><td>Up/Down or <code>j</code>/<code>k</code>, then Enter</td></tr>
+<tr><td>Switch panels</td><td>Tab / Shift-Tab; Left/Right for navigation and main panels</td></tr>
+<tr><td>Stack tabs</td><td><code>c</code> context, <code>r</code> run, <code>C</code> Changes, <code>l</code> logs, <code>s</code> source</td></tr>
+<tr><td>Browse history</td><td><code>[</code> newer, <code>]</code> older, <code>L</code> latest</td></tr>
+<tr><td>Back</td><td><code>b</code> or Esc</td></tr>
+<tr><td>Commands and help</td><td><code>:</code> or Ctrl-K; <code>?</code> for all shortcuts</td></tr>
+<tr><td>Quit</td><td><code>:q</code> then Enter, or Ctrl-C twice within two seconds</td></tr>
+</tbody></table></div>
+<h2 id="inspect-a-plan">Inspect a plan</h2>
+<p>Open <strong>Changes</strong>, select a resource and press Enter. Up/Down scrolls the focused detail panel; Esc or <code>b</code> returns to the resource list. Use <code>/</code> to filter resources or log lines. Plans show create, update, destroy and replacement actions with changed values and whole-run totals.</p>
+<p>Historical runs show Run, Changes and Logs. Entering history from Context or Source selects Run. Press <code>L</code> to return to the latest view and restore all tabs.</p>
+<h2 id="review-and-confirm">Review and confirm</h2>
+<p>From the latest stack view, use <code>p</code> to prepare a plan, <code>d</code> to detect drift, <code>h</code> to request review, <code>a</code> to approve or <code>x</code> to deny, subject to your permissions. Enter accepts an optional comment; a separate confirmation identifies the target plan before submission. Esc cancels.</p>
+<details><summary>Credential storage and expired sessions</summary><p>Device sign-in saves the verified token to the protected client token file. When <code>INFRAKUBE_TOKEN</code> is set, sign-in applies only to the current terminal session. Expired credentials return you to sign-in; successful login reloads authorized stacks. Infrastructure actions are submitted only after explicit confirmation and are never automatically retried.</p></details>
+{{end}}

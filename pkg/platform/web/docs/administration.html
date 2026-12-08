@@ -1,0 +1,13 @@
+{{define "article"}}
+<h2 id="group-based-access">Group-based access</h2>
+<p>Open <a href="/admin">Administration</a> to map identity-provider groups to viewer, operator, approver or administrator roles. Scope each assignment by team and namespace, with optional environment and module restrictions.</p>
+<p>Empty team or namespace lists deny access; <code>*</code> explicitly selects all. Empty optional environment/module restrictions leave those dimensions unrestricted. Protected bootstrap administrator bindings cannot be removed or reduced. Identity-provider membership itself is managed at the issuer, not in this panel.</p>
+<h2 id="approval-rules">Approval rules</h2>
+<p>Administrators can approve their own plans within their assigned scope. Named self-approval rules allow explicit groups, modules and environments to bypass the independent-review requirement. A matching rule never grants the approver role, approves automatically or bypasses exact-plan confirmation. Machine-generated plans otherwise need Request review followed by a different authorized reviewer.</p>
+<h2 id="global-safeguards">Global safeguards</h2>
+<p>Plan safeguards control allowed registered engines/modules, deletes, replacements, maximum changes and required tags. External policy remains enforced. Registering a new catalog entry does not add it to an existing installation's persisted allowlist. Save uses the loaded revision: HTTP 409 means reload explicitly and reconcile the other administrator's changes, not overwrite them.</p>
+<p>Deleting a Stack does not invoke destroy. There is no metadata-deletion shortcut around destructive-change policy. Approval is revalidated before execution; changed authority, source or policy can require a new plan and review.</p>
+<h2 id="module-administration">Module administration</h2>
+<p>Each module's page has an Administration section for authorized users. Global administrators delegate exact owner/editor groups. Owners can edit that module's safeguards and permission groups; editors can edit only safeguards. Neither gains stack read, operation, approval, self-approval or global administrative permission through module delegation.</p>
+<p>An inherited policy uses global safeguards. An explicit module policy adds restrictions and cannot relax global or external policy. Module settings are independently revisioned; editing one module invalidates that module's approvals, not unrelated modules. These controls apply to a catalog name across its stacks, not individual Terraform child modules.</p>
+{{end}}

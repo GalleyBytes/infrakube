@@ -1,0 +1,11 @@
+{{define "article"}}
+<h2 id="review-the-saved-plan">Review the saved plan</h2>
+<p>A plan proposes an infrastructure change. Review actions, resource addresses, changed attributes and policy results before confirming its exact digest. Search addresses and select one resource for a focused diff. Include unchanged exposes evaluated inventory and is selected for no-change plans.</p>
+<p>Use the raw-preview toggles for a resource or the full published plan. This is the safe, redacted projection, not unrestricted provider output or native state. An omitted value is not proof of null or deletion. Secrets are not intentionally exposed for review.</p>
+<p><strong>Awaiting approval</strong> means the saved plan is ready for review. Independent review is the default; scoped administrators and configured module/environment exceptions may self-approve. Every approval requires exact-plan confirmation and current authority.</p>
+<h2 id="drift-checks">Drift checks</h2>
+<p>A drift check compares desired configuration with current infrastructure and never applies changes. Request it from the latest run view. A later plan and approval are required to remediate a difference. Insights show current monitoring evidence, not drift remediation or historical metric replay.</p>
+<h2 id="historical-views">Historical views</h2>
+<p>Use the dated run selector to inspect older plans, outcomes and logs. On or before filters available runs; it does not change the displayed run until you select one. Switching runs preserves Plan versus Logs. Older selections are explicitly marked, and current-run actions are unavailable there.</p>
+<p><strong>View latest</strong> returns to the current plan, clears date filters and restores Stack, Manifest and Insights. Historical views focus on the selected plan and its logs. Run timestamps identify executions; a generation identifies the desired configuration evaluated by a run.</p>
+{{end}}

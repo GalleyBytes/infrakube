@@ -1,0 +1,15 @@
+{{define "article"}}
+<p>Use run evidence to investigate changes, protect the data needed for recovery and connect the monitoring sources your teams rely on.</p>
+<h2 id="logs-and-audit">Logs and audit</h2>
+<p>Open a stack's <strong>Logs</strong> tab for structured execution events and run details. Administrators use <strong>Audit log</strong> to trace requests, approvals, policy changes and their actors. Filter by action, actor or stack when investigating a change.</p>
+<h2 id="backups-and-recovery">Backups and recovery</h2>
+<p>Back up PostgreSQL metadata, encrypted artifacts and native infrastructure state, with the artifact encryption key protected separately. Coordinate checkpoints while writers are stopped, retain recovery copies outside the hosting cluster and test restoration into an isolated destination.</p>
+<p>If an apply worker is lost, the run remains blocked for investigation. Stop the old writer, revoke its write access, inspect the remote operation and state lock, then follow the recorded recovery attestations. Recovery verifies the outcome without replaying apply.</p>
+<details><summary>Recovery safety</summary><p>Keep uncertain outcomes blocked until evidence establishes the result. Preserve state and audit records. Force-unlocking state or restoring over a live destination requires an explicitly approved recovery procedure. Stack record deletion does not destroy infrastructure.</p></details>
+<h2 id="monitoring">Monitoring</h2>
+<p>Connect an administrator-approved read-only monitoring source. The <strong>Insights</strong> tab retrieves metrics for the selected stack. Check the response's source, scope, timestamp and freshness when using it to investigate workload behavior.</p>
+<h2 id="restricted-diagnostics">Restricted diagnostics</h2>
+<p>For provider-level investigation, an authorized administrator can export restricted diagnostics using the service binary and the deployment's protected configuration:</p>
+<pre><code>infrakube-platform diagnostics --config=/etc/infrakube/platform.json --run=RUN_ID --directory=/secure/new-diagnostic-export</code></pre>
+<p>Supply the deployment's database and artifact-key environment and use a new private destination. Native plans, state and provider diagnostics can contain secrets; handle exports through your incident-response process.</p>
+{{end}}

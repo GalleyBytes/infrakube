@@ -1,0 +1,194 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres
+  namespace: infrakube-lab
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: infrakube-lab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: infrakube-postgres}
+  template:
+    metadata:
+      labels: {app: infrakube-postgres}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: k3d-mycluster-server-0}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: infrakube-lab-database, key: adminPassword}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: POSTGRES_INITDB_ARGS, value: --auth-host=scram-sha-256}
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          ports: [{containerPort: 5432}]
+          readinessProbe:
+            exec: {command: [pg_isready, -U, postgres]}
+            periodSeconds: 3
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: postgres}
+        - name: init
+          secret: {secretName: infrakube-lab-database-init}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: infrakube-lab
+spec:
+  selector: {app: infrakube-postgres}
+  ports: [{port: 5432, targetPort: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity
+  namespace: infrakube-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: infrakube-identity}
+  template:
+    metadata:
+      labels: {app: infrakube-identity}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: k3d-mycluster-server-0}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.2
+          args:
+            - start-dev
+            - --import-realm
+            - --hostname=http://127.0.0.1:15556
+            - --http-port=8080
+            - --health-enabled=true
+          env:
+            - {name: JAVA_OPTS_KC_HEAP, value: "-Xms64m -Xmx256m"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          ports: [{containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /realms/infrakube, port: 8080}
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          volumeMounts:
+            - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
+      volumes:
+        - name: realm
+          secret: {secretName: infrakube-lab-realm}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity
+  namespace: infrakube-lab
+spec:
+  selector: {app: infrakube-identity}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus
+  namespace: infrakube-lab
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      evaluation_interval: 5s
+    scrape_configs:
+      - job_name: explicitly-synthetic-local-cache
+        static_configs:
+          - targets: ["fixture.infrakube-lab.svc.cluster.local:8080"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: infrakube-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: infrakube-prometheus}
+  template:
+    metadata:
+      labels: {app: infrakube-prometheus}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: k3d-mycluster-server-0}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.0
+          args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=1h, --storage.tsdb.retention.size=32MB]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus, readOnly: true}
+            - {name: data, mountPath: /prometheus}
+          ports: [{containerPort: 9090}]
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9090}
+      volumes:
+        - name: config
+          configMap: {name: prometheus}
+        - name: data
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: infrakube-lab
+spec:
+  selector: {app: infrakube-prometheus}
+  ports: [{port: 9090, targetPort: 9090}]

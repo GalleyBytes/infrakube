@@ -1,0 +1,32 @@
+{{define "article"}}
+<p>This guide is for platform administrators. Joining an existing installation? Use the <a href="/docs/getting-started/quick-start">quick start</a> instead.</p>
+<h2 id="prepare-your-environment">Prepare your environment</h2>
+<ul>
+  <li><strong>Kubernetes:</strong> worker namespaces, restricted ServiceAccounts, persistent state storage and a registry for worker images.</li>
+  <li><strong>PostgreSQL:</strong> verified TLS, an API database identity and namespace-scoped worker roles.</li>
+  <li><strong>Identity:</strong> an OIDC application with group claims and an HTTPS callback at <code>/auth/callback</code>.</li>
+  <li><strong>Modules:</strong> reviewed Terraform or OpenTofu source, pinned providers and credentials scoped to the intended destinations.</li>
+  <li><strong>Secrets:</strong> a separately protected artifact encryption key and a tested backup procedure.</li>
+</ul>
+<h2 id="build-and-configure">Build and configure</h2>
+<p>Build the platform binary from a source checkout with Go:</p>
+<pre><code>go build -o bin/infrakube-platform ./cmd/platform
+kubectl apply -f deploy/platform/stack-crd.yaml</code></pre>
+<p>Build worker images using <code>build/platform.Dockerfile</code> and <code>build/platform-runtime.Dockerfile</code>. Publish them to your registry and configure their immutable digests.</p>
+<p>Create a protected administrator configuration file, referenced below as <code>/etc/infrakube/platform.json</code>. Configure these sections for your organization:</p>
+<div class="docs-table"><table><thead><tr><th>Section</th><th>Configure</th></tr></thead><tbody>
+<tr><td>Listener and TLS</td><td>Platform address, certificate and private key</td></tr>
+<tr><td><code>access</code></td><td>OIDC issuer, client, callback and initial group bindings</td></tr>
+<tr><td><code>execution</code></td><td>Modules, engines, destinations, worker Jobs, state storage and worker database roles</td></tr>
+<tr><td><code>policy</code></td><td>Allowed modules and engines, change limits and approval safeguards</td></tr>
+<tr><td><code>stackSources</code></td><td>Repository and manifest references shown with each stack</td></tr>
+</tbody></table></div>
+<details><summary>Deployment model and credentials</summary><p>Run one API replica. It hosts the API, manifest controller and scheduler, and holds browser sessions in memory. Execution runs in separate Kubernetes Jobs. An API restart requires browser users to sign in again.</p><p>Supply <code>INFRAKUBE_DATABASE_URL</code> and <code>INFRAKUBE_ARTIFACT_KEY</code> through your secret-management system. The service uses its deployment Kubernetes identity, or an explicitly configured kubeconfig outside the cluster. Grant provider IAM or workload identity separately from Kubernetes RBAC.</p></details>
+<h2 id="start-the-platform">Start the platform</h2>
+<p>With the database roles, cluster permissions, module mounts and credentials in place, run migrations and start the service:</p>
+<pre><code>bin/infrakube-platform migrate --config=/etc/infrakube/platform.json
+bin/infrakube-platform serve --config=/etc/infrakube/platform.json</code></pre>
+<p>Supervise the service with your deployment system. Migrations seed initial administrative settings; later changes are managed through <strong>Administration</strong>.</p>
+<h2 id="verify-installation">Verify installation</h2>
+<ol><li>Check <code>/healthz</code> for a ready response.</li><li>Sign in through HTTPS and verify the intended group scopes.</li><li>Register an approved module and run <a href="/docs/tutorials/first-change">a sandbox change</a> through review, apply and verification.</li><li>Test backup restoration, worker isolation and provider permissions using your <a href="/docs/reference/testing">staging acceptance procedure</a>.</li></ol>
+{{end}}

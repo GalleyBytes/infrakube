@@ -15,6 +15,7 @@ import (
 
 	"github.com/MakeNowJust/heredoc"
 	tfv1beta1 "github.com/galleybytes/infrakube/pkg/apis/infrakube/v1"
+	"github.com/galleybytes/infrakube/pkg/controlplane/managed"
 	"github.com/galleybytes/infrakube/pkg/utils"
 	"github.com/go-logr/logr"
 	getter "github.com/hashicorp/go-getter"
@@ -84,10 +85,11 @@ type ReconcileTf struct {
 	// infrakube-api and infrakube-dashboard).
 	RequireApprovalImage string
 
-	CacheURL          string
-	AutoDownload      bool
-	TfDownloadBaseURL string
-	TaskImage         string
+	CacheURL            string
+	AutoDownload        bool
+	TfDownloadBaseURL   string
+	TaskImage           string
+	ManagedControlPlane *managed.Client
 }
 
 // createEnvFromSources adds any of the global environment vars defined at the controller scope
@@ -614,6 +616,7 @@ func (r *ReconcileTf) Reconcile(ctx context.Context, request reconcile.Request) 
 		reqLogger.Error(err, "Failed to get Terraform")
 		return reconcile.Result{}, err
 	}
+	defer r.publishManagedResourceEvent(ctx, tf)
 
 	// Final delete by removing finalizers
 	if tf.Status.Phase == tfv1beta1.PhaseDeleted {
@@ -2046,6 +2049,7 @@ func (r ReconcileTf) createPVC(ctx context.Context, tf *tfv1beta1.Terraform, run
 		return err
 	}
 	r.Recorder.Event(tf, "Normal", "SuccessfulCreate", fmt.Sprintf("Created %s: '%s'", kind, resource.Name))
+	r.publishManagedTaskEvent(ctx, tf, runOpts, resource.Name, string(resource.UID))
 	return nil
 }
 

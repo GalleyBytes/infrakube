@@ -12,6 +12,7 @@ import (
 
 	"github.com/MakeNowJust/heredoc"
 	tfv1beta1 "github.com/galleybytes/infrakube/pkg/apis/infrakube/v1"
+	"github.com/galleybytes/infrakube/pkg/controlplane/managed"
 	"github.com/galleybytes/infrakube/pkg/utils"
 	"github.com/go-logr/logr"
 	localcache "github.com/patrickmn/go-cache"
@@ -67,6 +68,7 @@ type ReconcileTofu struct {
 	AutoDownload        bool
 	TofuDownloadBaseURL string
 	TaskImage           string
+	ManagedControlPlane *managed.Client
 }
 
 func (r ReconcileTofu) createEnvFromSources(ctx context.Context, tofu *tfv1beta1.Tofu) error {
@@ -402,6 +404,7 @@ func (r *ReconcileTofu) Reconcile(ctx context.Context, request reconcile.Request
 		reqLogger.Error(err, "Failed to get Tofu")
 		return reconcile.Result{}, err
 	}
+	defer r.publishManagedResourceEvent(ctx, tofu)
 
 	if tofu.Status.Phase == tfv1beta1.PhaseDeleted {
 		reqLogger.Info("Remove finalizers")
@@ -1629,6 +1632,7 @@ func (r ReconcileTofu) createPod(ctx context.Context, tofu *tfv1beta1.Tofu, runO
 		return err
 	}
 	r.Recorder.Event(tofu, "Normal", "SuccessfulCreate", fmt.Sprintf("Created %s: '%s'", kind, pod.Name))
+	r.publishManagedTaskEvent(ctx, tofu, runOpts, pod.Name, string(pod.UID))
 	return nil
 }
 

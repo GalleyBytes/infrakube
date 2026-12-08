@@ -1,0 +1,21 @@
+{{define "article"}}
+<p>Infrakube is a self-hosted infrastructure-as-code management platform. Give teams one place to manage Terraform and OpenTofu stacks, review changes and govern execution.</p>
+<h2 id="manage-infrastructure">Manage infrastructure</h2>
+<p>A <strong>stack</strong> connects a module, its inputs and an infrastructure destination. An approved <strong>module</strong> defines what that stack provisions. A <strong>run</strong> records a plan, its review, execution and verification.</p>
+<p>Use the dashboard, command line or terminal workspace with the same identity and access rules. Organize stacks by team and environment, inspect resource-level changes, detect drift and follow each decision in the audit log.</p>
+<h2 id="the-change-workflow">The change workflow</h2>
+<ol class="docs-steps">
+  <li><strong>Declare.</strong> Update the stack's manifest in its owning source.</li>
+  <li><strong>Plan.</strong> Infrakube evaluates the change and checks policy.</li>
+  <li><strong>Review.</strong> An authorized reviewer approves the saved plan.</li>
+  <li><strong>Apply and verify.</strong> A worker applies that exact plan and checks the result.</li>
+</ol>
+<h2 id="start-here">Start here</h2>
+<div class="docs-cards">
+  <a href="/docs/getting-started/quick-start">Use the dashboard<span>Sign in and review your first stack.</span></a>
+  <a href="/docs/getting-started/installation">Install Infrakube<span>Set up your organization's platform.</span></a>
+  <a href="/docs/guides/clients">Use the command line<span>Configure infractl and inspect infrastructure.</span></a>
+  <a href="/docs/guides/terminal">Use the terminal workspace<span>Navigate stacks, plans and logs interactively.</span></a>
+</div>
+<p>Already familiar with the basics? Follow <a href="/docs/tutorials/first-change">your first infrastructure change</a> or go directly to <a href="/docs/guides/administration">access and policies</a>.</p>
+{{end}}

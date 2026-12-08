@@ -1,0 +1,9 @@
+.git
+.local
+.venv
+**/.terraform
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
+**/__pycache__
+cover.out

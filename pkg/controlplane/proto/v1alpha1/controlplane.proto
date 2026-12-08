@@ -1,0 +1,112 @@
+syntax = "proto3";
+
+package galleybytes.controlplane.v1alpha1;
+
+option go_package = "github.com/galleybytes/infrakube/pkg/controlplane/proto/v1alpha1;controlplanev1alpha1";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+message AgentMetadata {
+  string agent_id = 1;
+  string cluster_name = 2;
+  string namespace = 3;
+  string pod_name = 4;
+  string version = 5;
+  repeated string capabilities = 6;
+  map<string, string> labels = 7;
+}
+
+message RegisterAgentRequest {
+  AgentMetadata agent = 1;
+}
+
+message RegisterAgentResponse {
+  string lease_id = 1;
+  int32 heartbeat_interval_seconds = 2;
+  repeated string warnings = 3;
+}
+
+message HeartbeatRequest {
+  string agent_id = 1;
+  string lease_id = 2;
+  google.protobuf.Timestamp observed_at = 3;
+}
+
+message HeartbeatResponse {
+  bool connected = 1;
+  int32 heartbeat_interval_seconds = 2;
+  repeated string warnings = 3;
+}
+
+message ResourceEvent {
+  string agent_id = 1;
+  string cluster_name = 2;
+  string namespace = 3;
+  string name = 4;
+  string kind = 5;
+  string api_version = 6;
+  string generation = 7;
+  string phase = 8;
+  string message = 9;
+  google.protobuf.Timestamp observed_at = 10;
+  map<string, string> labels = 11;
+}
+
+message TaskEvent {
+  string agent_id = 1;
+  string cluster_name = 2;
+  string namespace = 3;
+  string resource_name = 4;
+  string generation = 5;
+  string task_name = 6;
+  string task_pod_uid = 7;
+  string rerun = 8;
+  string phase = 9;
+  string message = 10;
+  google.protobuf.Timestamp observed_at = 11;
+}
+
+message ApprovalCheckpoint {
+  string agent_id = 1;
+  string cluster_name = 2;
+  string namespace = 3;
+  string resource_name = 4;
+  string generation = 5;
+  string task_pod_name = 6;
+  string task_pod_uid = 7;
+  bool approval_required = 8;
+  bool approved = 9;
+  string approver = 10;
+  string decision_reason = 11;
+  google.protobuf.Timestamp observed_at = 12;
+}
+
+message ListDesiredResourcesRequest {
+  string agent_id = 1;
+  string cluster_name = 2;
+}
+
+message DesiredResource {
+  string cluster_name = 1;
+  string namespace = 2;
+  string name = 3;
+  string kind = 4;
+  string api_version = 5;
+  string spec_json = 6;
+  map<string, string> labels = 7;
+  map<string, string> annotations = 8;
+}
+
+message ListDesiredResourcesResponse {
+  repeated DesiredResource resources = 1;
+}
+
+service ManagedControlPlane {
+  rpc RegisterAgent(RegisterAgentRequest) returns (RegisterAgentResponse);
+  rpc ReportHeartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc PublishResourceEvent(ResourceEvent) returns (google.protobuf.Empty);
+  rpc PublishTaskEvent(TaskEvent) returns (google.protobuf.Empty);
+  rpc PublishApprovalCheckpoint(ApprovalCheckpoint) returns (google.protobuf.Empty);
+  rpc ListDesiredResources(ListDesiredResourcesRequest) returns (ListDesiredResourcesResponse);
+}

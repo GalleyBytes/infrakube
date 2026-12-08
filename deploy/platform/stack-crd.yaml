@@ -1,0 +1,101 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: stacks.platform.infrakube.io
+spec:
+  group: platform.infrakube.io
+  scope: Namespaced
+  names:
+    plural: stacks
+    singular: stack
+    kind: Stack
+    shortNames: [ikstack]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Team
+          type: string
+          jsonPath: .spec.team
+        - name: Environment
+          type: string
+          jsonPath: .spec.environment
+        - name: Engine
+          type: string
+          jsonPath: .spec.engine
+        - name: Status
+          type: string
+          jsonPath: .status.phase
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [team, environment, account, region, engine, module, release, inputs]
+              properties:
+                team:
+                  type: string
+                  pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+                  x-kubernetes-validations:
+                    - rule: self == oldSelf
+                      message: Team is immutable
+                environment:
+                  type: string
+                  minLength: 1
+                  maxLength: 63
+                account:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                region:
+                  type: string
+                  minLength: 1
+                  maxLength: 63
+                engine:
+                  type: string
+                  enum: [terraform, tofu]
+                  x-kubernetes-validations:
+                    - rule: self == oldSelf
+                      message: Engine changes require explicit state adoption
+                module:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                release:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                inputs:
+                  type: object
+                  maxProperties: 64
+                  additionalProperties:
+                    type: string
+                    maxLength: 4096
+                secretInputs:
+                  type: object
+                  maxProperties: 32
+                  additionalProperties:
+                    type: object
+                    required: [name, key]
+                    properties:
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 253
+                      key:
+                        type: string
+                        minLength: 1
+                        maxLength: 253
+                driftIntervalSeconds:
+                  type: integer
+                  format: int64
+                  minimum: 60
+                  maximum: 86400
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true

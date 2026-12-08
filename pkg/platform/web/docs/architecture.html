@@ -1,0 +1,10 @@
+{{define "article"}}
+<h2 id="components">Components</h2>
+<p><a href="/diagram/index.html">Open the detailed architecture diagram</a> for directed connections and Kubernetes boundaries. Browser and CLI clients call the authenticated HTTP API. The API, manifest controller and scheduler share one process backed by PostgreSQL. Separate Kubernetes Jobs execute approved Terraform/OpenTofu modules using mounted catalog source and native state storage.</p>
+<h2 id="separate-identity-boundaries">Separate identity boundaries</h2>
+<p>User OIDC groups govern platform actions. Controller and worker ServiceAccounts have separate Kubernetes RBAC. Provider cloud IAM or workload identity is a third boundary: it must be configured and trusted in the target account. Kubernetes permission does not imply cloud permission, and Infrakube does not automatically establish federation trust.</p>
+<p>Workers access approved Secret references through the Kubernetes API with explicit grants; runtime Secrets provide database/artifact credentials through Pod injection. Catalog ConfigMaps are read-only and state PVCs persist native state. Worker database logins are non-owner roles restricted to their configured namespace.</p>
+<h2 id="isolation-within-an-organization">Isolation within an organization</h2>
+<p>Each organization operates its own installation. Group-based authorization separates its teams, modules and environments; namespace-scoped database rules constrain worker access. The deployment assigns one stack per namespace.</p>
+<p>Protect API and database administration, review the module/provider supply chain and validate worker admission, network policies and cloud identities in your deployment. These controls work together with platform authorization.</p>
+{{end}}

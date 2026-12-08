@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>Infrakube | Architecture</title>
+  <link rel="stylesheet" href="./kit.css">
+  <link rel="stylesheet" href="./diagram.css">
+  <script defer src="./assets/rough-4.6.6.js"></script>
+  <script defer src="./kit.js"></script>
+  <script defer src="./diagram.js"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">INFRAKUBE / ARCHITECTURE</p>
+      <h1>How Infrakube connects.</h1>
+      <p class="intro">How the controller reconciles Kubernetes resources, how RBAC limits access, and how workers authenticate to infrastructure.</p>
+    </div>
+    <div class="page-controls">
+      <button id="theme-toggle" type="button" aria-label="Switch to dark theme">Dark theme</button>
+      <a class="download" href="./platform-architecture.svg" download>Download SVG</a>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="overview-title">
+      <div class="section-heading">
+        <h2 id="overview-title">Reconciliation, identities and execution</h2>
+      </div>
+      <p class="section-description">Solid arrows show calls or data delivery; dashed arrows show identity, permissions or conditional federation. Arrowheads show the destination, with responses returning over the same connection. The cluster boundary shows an in-cluster topology, not a particular installation.</p>
+      <div class="board" tabindex="0" role="region" aria-label="System architecture diagram, horizontally scrollable">
+        <svg id="overview" role="img" aria-labelledby="overview-svg-title overview-svg-desc"><title id="overview-svg-title">Infrakube component architecture</title><desc id="overview-svg-desc">Inside Kubernetes, the Infrakube service contains the HTTP API and controller with scheduler. The controller authenticates through a ServiceAccount; RoleBindings and Roles authorize reading Stack custom resources, writing status and managing worker Jobs. Workers have a separate ServiceAccount and namespace-scoped RBAC for approved Kubernetes resources and allowed Secret references. Secrets deliver runtime credentials and input values, a ConfigMap supplies approved modules, and a PVC retains native state. Workers use a namespace-scoped PostgreSQL login. For cloud resources, the provider needs separately configured credentials or workload identity federation and cloud IAM permissions; Kubernetes RBAC alone grants no cloud access.</desc></svg>
+      </div>
+      <div class="facts">
+        <p><strong>Controller access.</strong> The API, manifest controller and scheduler share one service and authoritative PostgreSQL store. Its Kubernetes identity needs RBAC for configured namespaces: list/read Stack CRs, write their status, create/inspect Jobs and inspect worker Pods. It does not need the workers' cloud provisioning identity. An external control plane can use a dedicated Kubernetes identity with equivalent scoped permissions.</p>
+        <p><strong>Worker access.</strong> Each stack namespace has a worker ServiceAccount, Role/RoleBinding, state PVC, module ConfigMap and runtime Secret. Grant only the resource verbs its reviewed module requires; Secret reads need explicit allowed names and matching RBAC. Runtime Secret injection supplies the scoped database login and artifact key; approved Secret references resolve module inputs. Workers recheck policy and exact-plan approval before apply.</p>
+        <p><strong>Provider access.</strong> Kubernetes providers use the worker token plus Kubernetes RBAC. Cloud providers require separate provider credentials or a projected identity trusted by cloud IAM, with narrowly scoped provider permissions. Federation is deployment-owned: configure the token/file injection, provider SDK settings and IAM trust. Infrakube does not create that trust or automatically wire cloud credentials. User OIDC permissions and Kubernetes Roles do not grant cloud access.</p>
+      </div>
+      <p class="section-description boundary-note">Stack CRs contain desired inputs and Secret references, not credential values. Kubernetes objects are accessed through the API server, not directly. PostgreSQL stores metadata, encrypted plan artifacts and audit; native engine state lives separately on the state PVC. RBAC is not a network boundary: use admission controls and network policies as separate safeguards.</p>
+    </section>
+  </main>
+  <footer>Platform components and execution boundaries. Provider access uses deployment-scoped identities; monitoring connects through read-only integrations.</footer>
+  <noscript><p class="no-script">The interactive diagram requires JavaScript. <a href="./platform-architecture.svg">Open the standalone SVG</a> for a script-free version.</p></noscript>
+</body>
+</html>

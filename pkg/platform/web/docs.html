@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Page.Title}} | Infrakube documentation</title>
+  <meta name="description" content="Learn to install, operate and review infrastructure changes with Infrakube.">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/docs/styles.css">
+</head>
+<body class="docs-site">
+  <a class="docs-skip" href="#docs-content">Skip to content</a>
+  <header class="docs-header">
+    <a class="docs-brand" href="/docs">Infrakube <span>Documentation</span></a>
+    <nav aria-label="Site navigation"><a href="/">Dashboard</a><a href="https://github.com/GalleyBytes/infrakube" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <div class="docs-desktop">{{template "documentation-nav" .}}</div>
+      <details class="docs-mobile">
+        <summary>Navigate documentation</summary>
+        {{template "documentation-nav" .}}
+      </details>
+      <a id="docs-architecture" class="docs-diagram-link" href="/diagram/index.html">Open architecture diagram</a>
+    </aside>
+    <main id="docs-content" class="docs-article" tabindex="-1">
+      <div class="docs-breadcrumb"><a href="/docs">Docs</a><span>/</span><span>{{.Page.Group}}</span></div>
+      <h1>{{.Page.Title}}</h1>
+      {{template "article" .}}
+      <nav class="docs-pagination" aria-label="Previous and next pages">
+        {{if .Previous}}<a href="{{.Previous.Path}}"><span>Previous</span>{{.Previous.Title}}</a>{{else}}<span></span>{{end}}
+        {{if .Next}}<a href="{{.Next.Path}}"><span>Next</span>{{.Next.Title}}</a>{{end}}
+      </nav>
+      <footer class="docs-footer">Infrakube | Infrastructure as code, reviewed and governed.</footer>
+    </main>
+    <nav class="docs-toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ul>{{range .Page.Sections}}<li><a href="#{{sectionID .}}">{{.}}</a></li>{{end}}</ul>
+    </nav>
+  </div>
+</body>
+</html>
+{{define "documentation-nav"}}
+<nav aria-label="Documentation"><ul>
+{{$group := ""}}{{range .Pages}}
+{{if ne $group .Group}}<li class="docs-nav-group">{{.Group}}</li>{{$group = .Group}}{{end}}
+<li><a href="{{.Path}}"{{if eq $.Page.Path .Path}} aria-current="page"{{end}}>{{.Title}}</a></li>
+{{end}}
+</ul></nav>
+{{end}}

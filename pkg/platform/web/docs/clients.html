@@ -1,0 +1,29 @@
+{{define "article"}}
+<p>Use <code>infractl</code> to inspect stacks, follow runs and review infrastructure changes from your shell. For interactive panels, see the <a href="/docs/guides/terminal">terminal workspace</a>.</p>
+<h2 id="set-up-once">Set up once</h2>
+<p>Build the client from a source checkout with Go, then configure it with your organization's platform and identity-provider addresses:</p>
+<pre><code>go build -o ./bin/infractl ./cmd/infractl
+export PATH="$PWD/bin:$PATH"
+infractl configure --url https://infra.example.org --issuer https://identity.example.org/realms/company --client-id infrakube
+infractl login --open</code></pre>
+<p>Replace the example addresses and client ID with the values supplied by your administrator. Complete sign-in in your browser using the displayed device code. Configuration is saved in your OS user configuration directory; the token is stored separately in a protected file.</p>
+<h2 id="inspect-infrastructure">Inspect infrastructure</h2>
+<pre><code>infractl modules
+infractl stacks list
+infractl stacks get STACK_ID
+infractl runs get RUN_ID
+infractl logs RUN_ID</code></pre>
+<p>Use stack and run IDs from the list responses. Add <code>--json</code> for machine-readable output. The CLI uses the same identity scopes and permissions as the dashboard.</p>
+<h2 id="review-a-change">Review a change</h2>
+<p>Inspect the selected run and its changes before approving. Review commands bind the decision to the saved plan's digest:</p>
+<pre><code>infractl runs get RUN_ID
+infractl request-review RUN_ID --digest PLAN_DIGEST --reason "Ready for review"
+infractl approve RUN_ID --digest PLAN_DIGEST --reason "Reviewed"</code></pre>
+<p>Use your own identity for each responsibility. Independent review requires a different authorized reviewer; scoped self-approval rules are managed by an administrator. A changed or expired plan requires a fresh review.</p>
+<details><summary>Authentication and automation</summary><p>Browser dashboard sessions and CLI tokens are separate. Use device login for the CLI and protect its token file. An explicitly supplied <code>INFRAKUBE_TOKEN</code> takes precedence over the stored token. Check <code>infractl --help</code> for command options and use the minimum permissions required for your automation.</p></details>
+<h2 id="private-certificates">Private certificates</h2>
+<p>If your organization uses private certificate authorities, obtain their public CA certificates from your administrator and include the relevant flags during configuration:</p>
+<pre><code>--certificate-authority ./platform-ca.pem
+--issuer-certificate-authority ./identity-ca.pem</code></pre>
+<p>Use the platform flag for its HTTPS endpoint and the issuer flag for the identity provider. System-trusted endpoints need no extra CA file. Certificate and hostname verification remain enabled.</p>
+{{end}}

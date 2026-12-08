@@ -22,6 +22,7 @@ testbin/*
 # .tfstate files
 *.tfstate
 *.tfstate.*
+*.tfplan
 
 # Crash log files
 crash.log
@@ -120,6 +121,7 @@ bin
 .builds
 .rmgmt
 old
+/.local/
 
 # Bundles that are dirty
 deploy/bundles/*dirty*
@@ -130,5 +132,9 @@ __pycache__
 venv
 .venv
 .python-version
+
+# Installed JavaScript dependencies
+node_modules/
+
 *.lock
 !task-container-build-tools/scripts/entrypoint/Cargo.lock

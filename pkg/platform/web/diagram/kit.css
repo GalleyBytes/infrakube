@@ -1,0 +1,71 @@
+@font-face {
+  font-family: "Shantell Sans";
+  src: url("./assets/ShantellSans.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("./assets/AtkinsonHyperlegible-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("./assets/AtkinsonHyperlegible-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/JetBrainsMono.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --bg: #f7f8fb;
+  --surface: #ffffff;
+  --ink: #1d2230;
+  --muted: #5d6475;
+  --line: #d9dde7;
+  --accent: #5b57d1;
+  --code-bg: #eef0f6;
+  --f-blue: #cfe6ff;
+  --f-yellow: #fff1b8;
+  --f-violet: #e2d9ff;
+  --f-green: #cdf3d3;
+  --f-red: #ffd9d9;
+  --f-gray: #e7e9ef;
+  --font-display: "Shantell Sans", "Comic Neue", "Segoe Print", cursive;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161c; --surface: #1b1e26; --ink: #e4e7ee; --muted: #a0a7b8; --line: #2e3340;
+    --accent: #a7a4ff; --code-bg: #20242e;
+    --f-blue: #1d3a57; --f-yellow: #4a3f12; --f-violet: #352e63; --f-green: #1d4529; --f-red: #552626; --f-gray: #2a2e38;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161c; --surface: #1b1e26; --ink: #e4e7ee; --muted: #a0a7b8; --line: #2e3340;
+  --accent: #a7a4ff; --code-bg: #20242e;
+  --f-blue: #1d3a57; --f-yellow: #4a3f12; --f-violet: #352e63; --f-green: #1d4529; --f-red: #552626; --f-gray: #2a2e38;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); margin: 0; padding: 24px 16px; }
+.board { background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; overflow-x: auto; }
+.board svg { display: block; width: 100%; min-width: 1100px; height: auto; }
+.sk-title { font-family: var(--font-display); font-weight: 600; font-size: 22px; fill: var(--ink); }
+.sk-sub { font-family: var(--font-display); font-size: 19px; fill: var(--muted); }
+.sk-mono { font-family: var(--font-mono); font-size: 19px; fill: var(--ink); }
+.sk-frame { font-family: var(--font-display); font-size: 20px; font-weight: 600; fill: var(--muted); }
+.sk-edge { font-family: var(--font-display); font-size: 18px; fill: var(--ink); }
+.sk-edge-bg { fill: var(--surface); }
+.sk-head { font-family: var(--font-display); font-weight: 700; font-size: 21px; fill: var(--accent); }
